@@ -381,7 +381,7 @@
 
   // ---------- Cabecera ----------
   const pend = D.eventos.concat(D.vinculos).filter(f => f.estado === 'pendiente').length;
-  document.getElementById('aviso').innerHTML = `<b>Borrador privado.</b> ${pend} filas sin revisar · datos al ${fechaTxt(D.generado)}`;
+  document.getElementById('aviso').innerHTML = `<b>Borrador en revisión.</b> ${pend} filas sin revisar · datos al ${fechaTxt(D.generado)}`;
   document.getElementById('n-congreso').textContent = C.length;
   document.getElementById('n-casa').textContent = D.personas.filter(p => p.institucion === 'ejecutivo').length;
   document.getElementById('n-puentes').textContent = puentes.length;
