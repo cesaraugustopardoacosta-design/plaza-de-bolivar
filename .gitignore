@@ -1,0 +1,6 @@
+﻿# Archivos que no se suben
+__pycache__/
+*.pyc
+.claude/settings.local.json
+Thumbs.db
+desktop.ini

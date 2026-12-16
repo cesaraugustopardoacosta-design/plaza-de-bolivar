@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaza de Bolívar · borrador</title>
+<style>
+  :root {
+    --papel: #f5f1e8; --papel-2: #ece6d8; --blanco: #fffdf8;
+    --tinta: #1d1b18; --tinta-2: #5a554c; --linea: #d6cebd;
+    --entra: #2e6e4c; --sale: #6b7280; --proceso: #b7791f; --firme: #9b2c2c; --puente: #c2410c;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font: 15px/1.5 var(--sans); }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+
+  /* ---------- Cabecera y pestañas ---------- */
+  header { position: sticky; top: 0; z-index: 20; background: var(--papel); border-bottom: 1px solid var(--linea); }
+  .barra { max-width: 1320px; margin: 0 auto; padding: 14px 28px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+  h1 { font: 700 24px/1.1 var(--serif); margin: 0; letter-spacing: -0.01em; }
+  .aviso { margin-left: auto; font-size: 12.5px; background: #fff6df; border: 1px solid #e8d39d; padding: 4px 10px; border-radius: 6px; }
+  nav.pestanas { max-width: 1320px; margin: 0 auto; padding: 10px 28px 0; display: flex; gap: 4px; overflow-x: auto; }
+  nav.pestanas button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px 10px; cursor: pointer; font: 600 15px var(--sans); color: var(--tinta-2); white-space: nowrap; }
+  nav.pestanas button:hover { color: var(--tinta); }
+  nav.pestanas button[aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--tinta); }
+  nav.pestanas .n { font-weight: 400; font-size: 12.5px; color: var(--tinta-2); margin-left: 4px; }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 18px 28px 48px; }
+  .vista[hidden] { display: none; }
+  .lead { color: var(--tinta-2); margin: 0 0 14px; max-width: 760px; }
+  .muted { color: var(--tinta-2); font-size: 13px; }
+  .con-ficha { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+
+  .segmento { display: inline-flex; background: var(--papel-2); border-radius: 999px; padding: 3px; gap: 2px; }
+  .segmento button { border: 0; background: none; padding: 6px 16px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--tinta-2); }
+  .segmento button[aria-pressed="true"] { background: var(--blanco); color: var(--tinta); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .fila-herr { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+  input[type="search"] { font: 13.5px var(--sans); border: 1px solid var(--linea); border-radius: 999px; padding: 7px 14px; min-width: 240px; background: var(--blanco); }
+
+  .panel { background: var(--blanco); border: 1px solid var(--linea); border-radius: 12px; }
+
+  /* ---------- Hemiciclo ---------- */
+  .hemiciclo-caja { padding: 14px 14px 10px; }
+  .hemiciclo { position: relative; width: 100%; aspect-ratio: 1.8; overflow: hidden; border-radius: 8px; touch-action: none; }
+  .hemiciclo.zoom { cursor: grab; } .hemiciclo.arrastrando { cursor: grabbing; }
+  .lienzo-hemi { position: absolute; inset: 0; transform-origin: 0 0; --hz: 1.9; }
+  .lienzo-hemi.suave { transition: transform .55s cubic-bezier(.33,0,.2,1); }
+  .zoom-ctrl { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 8; }
+  .zoom-ctrl button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--linea); background: var(--blanco); font: 700 17px var(--sans); cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .zoom-ctrl button:hover { border-color: var(--tinta); }
+  .zoom-nivel { position: absolute; left: 10px; top: 8px; font-size: 12px; color: var(--tinta-2); background: rgba(255,253,248,.85); padding: 2px 8px; border-radius: 999px; z-index: 8; }
+  .silla { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; padding: 0; border: 3px solid var(--c, #999);
+           background: var(--papel-2) center / cover no-repeat; cursor: pointer;
+           transition: left .9s cubic-bezier(.65,0,.35,1), top .9s cubic-bezier(.65,0,.35,1), border-color .6s, transform .12s, opacity .25s, box-shadow .12s; }
+  .silla.quieta { transition: none; }
+  .silla .ini { position: absolute; inset: 0; display: grid; place-items: center; font: 700 10px var(--sans); color: var(--tinta-2); }
+  .silla:hover, .silla:focus-visible { transform: translate(-50%, -50%) scale(var(--hz)); z-index: 5; outline: none; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  .silla.activa { box-shadow: 0 0 0 3px var(--tinta); z-index: 4; }
+  .silla.tenue { opacity: .18; }
+  .silla.vacia { border-style: dashed; background: transparent; }
+  .silla.vacia .ini { font-size: 13px; }
+  .silla .marca { position: absolute; width: 34%; height: 34%; min-width: 7px; min-height: 7px; border-radius: 50%; border: 1.5px solid var(--blanco); }
+  .silla .marca.proc { right: -12%; top: -12%; background: var(--proceso); }
+  .silla .marca.pte { left: -12%; top: -12%; background: var(--puente); }
+  .estrado { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); text-align: center; }
+  .estrado b { display: block; font: 700 34px/1 var(--serif); }
+  .estrado span { font-size: 13px; color: var(--tinta-2); }
+  .fondo-postura { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .5s; }
+  .fondo-postura.visible { opacity: 1; transition: opacity .7s .55s; }
+  .barra-postura { margin: 12px 2px 2px; }
+  .barra-postura .pista { position: relative; display: flex; height: 26px; border-radius: 6px; overflow: hidden; }
+  .barra-postura .pista div { display: grid; place-items: center; color: #fff; font: 600 12.5px var(--sans); white-space: nowrap; overflow: hidden; }
+  .barra-postura .mayoria { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 2px dashed var(--tinta); }
+  .barra-postura .pie { display: flex; justify-content: space-between; font-size: 12px; color: var(--tinta-2); margin-top: 6px; gap: 10px; flex-wrap: wrap; }
+  .leyenda-bancadas { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 2px 2px; }
+  .leyenda-bancadas button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--linea); background: var(--blanco); border-radius: 999px; padding: 3px 10px 3px 6px; font-size: 12.5px; cursor: pointer; }
+  .leyenda-bancadas button[aria-pressed="true"] { border-color: var(--tinta); background: var(--papel-2); }
+  .leyenda-bancadas i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .claves { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--tinta-2); padding: 8px 2px 0; }
+  .claves span { display: inline-flex; align-items: center; gap: 6px; }
+  .claves i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  #tip { position: fixed; pointer-events: none; background: var(--tinta); color: #fff; font-size: 12px; padding: 5px 9px; border-radius: 5px; opacity: 0; transition: opacity .08s; z-index: 50; max-width: 300px; }
+
+  /* ---------- Casa de Nariño ---------- */
+  .grupo h3 { font: 700 18px var(--serif); margin: 22px 0 10px; }
+  .grupo h3 .muted { font: 400 13px var(--sans); margin-left: 6px; }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .tarjeta { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--blanco); border: 1px solid var(--linea); border-radius: 10px; padding: 10px; cursor: pointer; }
+  .tarjeta:hover, .tarjeta:focus-visible { border-color: var(--tinta); outline: none; }
+  .tarjeta.activa { border-color: var(--tinta); box-shadow: 0 0 0 2px var(--tinta); }
+  .tarjeta.fuera { opacity: .62; }
+  .avatar { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--sans); color: #fff; background: var(--entra); }
+  .tarjeta.fuera .avatar { background: var(--blanco); color: var(--sale); border: 2px solid var(--sale); }
+  .avatar.con-foto { background-size: cover; background-position: center top; border: 2px solid var(--entra); }
+  .tarjeta.fuera .avatar.con-foto { filter: grayscale(1); border-color: var(--sale); }
+  .tarjeta .nom { font-weight: 600; font-size: 14px; line-height: 1.25; }
+  .tarjeta .car { font-size: 12.5px; color: var(--tinta-2); line-height: 1.3; }
+  .chips { margin-top: 3px; display: flex; gap: 4px; flex-wrap: wrap; }
+
+  .chip { display: inline-block; font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .04em; padding: 2px 6px; border-radius: 4px; color: #fff; vertical-align: 1px; }
+  .chip.entra { background: var(--entra); } .chip.sale { background: var(--sale); }
+  .chip.proceso { background: var(--proceso); } .chip.firme { background: var(--firme); }
+  .chip.pend { background: transparent; color: var(--tinta-2); border: 1px dashed var(--tinta-2); }
+  .chip.puente { background: var(--puente); }
+
+  /* ---------- Ficha ---------- */
+  aside.ficha { padding: 16px 18px; position: sticky; top: 112px; max-height: calc(100vh - 124px); overflow: auto; }
+  aside.ficha h2 { font: 700 21px/1.2 var(--serif); margin: 0 0 4px; }
+  .ficha h3 { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-2); margin: 18px 0 6px; }
+  .ficha .foto { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--c, #999); background: var(--papel-2) center / cover; margin-bottom: 10px; display: grid; place-items: center; font: 700 26px var(--sans); color: var(--tinta-2); }
+  .item { border-top: 1px solid var(--papel-2); padding: 8px 0; font-size: 13.5px; }
+  .item:first-of-type { border-top: 0; }
+  .dato { font-size: 13.5px; margin: 2px 0; }
+  .dato b { font-weight: 600; }
+
+  /* ---------- Puentes ---------- */
+  .plaza { padding: 8px; position: relative; margin-bottom: 18px; }
+  .plaza svg { width: 100%; height: auto; display: block; }
+  .controles { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; padding: 6px 10px 4px; font-size: 13px; color: var(--tinta-2); }
+  .leyenda { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .punto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .nodo { cursor: pointer; }
+  .nodo:focus { outline: none; }
+  .nodo:focus circle, .nodo:hover circle { stroke: var(--tinta); stroke-width: 2.5; }
+  .etiqueta { font: 12px var(--sans); fill: var(--tinta); pointer-events: none; paint-order: stroke; stroke: #fffdf8; stroke-width: 3px; }
+  .arco { fill: none; stroke: var(--puente); stroke-width: 1.8; opacity: .75; }
+  .arco.tenue { opacity: .12; } .arco.activo { opacity: 1; stroke-width: 3; }
+  .interno { fill: none; stroke: var(--tinta-2); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; }
+  .puente-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .puente-card { background: var(--blanco); border: 1px solid var(--linea); border-left: 4px solid var(--puente); border-radius: 8px; padding: 10px 12px; font-size: 13.5px; }
+  h2.sec { font: 700 22px var(--serif); margin: 0 0 6px; }
+
+  /* ---------- Movimientos ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+  .kpi { background: var(--blanco); border: 1px solid var(--linea); border-radius: 10px; padding: 10px 14px; }
+  .kpi b { display: block; font: 700 28px/1.1 var(--serif); }
+  .kpi span { color: var(--tinta-2); font-size: 13px; }
+  .kpi.entra b { color: var(--entra); } .kpi.sale b { color: var(--sale); } .kpi.proceso b { color: var(--proceso); } .kpi.puente b { color: var(--puente); }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .filtros button { font-size: 13px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .filtros button[aria-pressed="true"] { background: var(--tinta); color: #fff; border-color: var(--tinta); }
+  table { width: 100%; border-collapse: collapse; background: var(--blanco); border: 1px solid var(--linea); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--papel-2); vertical-align: top; font-size: 13.5px; }
+  th { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .05em; color: var(--tinta-2); background: var(--papel-2); }
+  td.fecha { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--tinta-2); }
+  .persona { background: none; border: 0; padding: 0; font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: underline; text-decoration-color: var(--linea); text-underline-offset: 3px; text-align: left; }
+  .persona:hover { text-decoration-color: var(--tinta); }
+
+  footer { color: var(--tinta-2); font-size: 12.5px; padding: 0 28px 40px; max-width: 1320px; margin: 0 auto; }
+  @media (max-width: 980px) {
+    .con-ficha { grid-template-columns: 1fr; }
+    aside.ficha { position: static; max-height: none; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .barra, nav.pestanas, main { padding-left: 14px; padding-right: 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="barra">
+    <h1>Plaza de Bolívar</h1>
+    <span class="muted">Congreso y Casa de Nariño, 2026–2030</span>
+    <div class="aviso" id="aviso"></div>
+  </div>
+  <nav class="pestanas" role="tablist" aria-label="Secciones">
+    <button role="tab" data-vista="congreso" aria-selected="true">Congreso<span class="n" id="n-congreso"></span></button>
+    <button role="tab" data-vista="casa" aria-selected="false">Casa de Nariño<span class="n" id="n-casa"></span></button>
+    <button role="tab" data-vista="puentes" aria-selected="false">Puentes<span class="n" id="n-puentes"></span></button>
+    <button role="tab" data-vista="movimientos" aria-selected="false">Movimientos<span class="n" id="n-mov"></span></button>
+  </nav>
+</header>
+
+<main>
+  <!-- ================= CONGRESO ================= -->
+  <section class="vista" id="v-congreso" role="tabpanel">
+    <div class="fila-herr">
+      <div class="segmento" role="group" aria-label="Cámara del Congreso">
+        <button data-camara="senado" aria-pressed="true">Senado</button>
+        <button data-camara="camara" aria-pressed="false">Cámara de Representantes</button>
+      </div>
+      <div class="segmento" id="modo" role="group" aria-label="Colorear por">
+        <button data-modo="bancada" aria-pressed="true">Por bancada</button>
+        <button data-modo="postura" aria-pressed="false">Gobierno · independientes · oposición</button>
+      </div>
+      <input type="search" id="buscar-congreso" placeholder="Buscar congresista, partido o departamento" aria-label="Buscar congresista">
+    </div>
+    <div class="con-ficha">
+      <div class="panel hemiciclo-caja">
+        <div class="hemiciclo" id="hemiciclo">
+          <div class="lienzo-hemi" id="lienzo-hemi"></div>
+          <span class="zoom-nivel" id="zoom-nivel" hidden></span>
+          <div class="zoom-ctrl">
+            <button id="zoom-mas" title="Acercar" aria-label="Acercar">+</button>
+            <button id="zoom-menos" title="Alejar" aria-label="Alejar">−</button>
+            <button id="zoom-reset" title="Ver todo el hemiciclo" aria-label="Ver todo el hemiciclo" style="font-size:14px">⤢</button>
+          </div>
+        </div>
+        <div class="barra-postura" id="barra-postura" hidden></div>
+        <div class="leyenda-bancadas" id="bancadas"></div>
+        <div class="claves">
+          <span><i style="background:var(--puente)"></i>Puente con el Gobierno (con fuente)</span>
+          <span><i style="background:var(--proceso)"></i>Proceso abierto</span>
+          <span><i style="border:2px dashed var(--tinta-2)"></i>Silla vacía</span>
+          <span id="credito-fotos"></span>
+        </div>
+      </div>
+      <aside class="panel ficha" id="ficha-congreso" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ================= CASA DE NARIÑO ================= -->
+  <section class="vista" id="v-casa" role="tabpanel" hidden>
+    <div class="fila-herr">
+      <input type="search" id="buscar-casa" placeholder="Buscar funcionario o entidad" aria-label="Buscar funcionario">
+      <label class="muted"><input type="checkbox" id="ver-salidas" checked> Mostrar a quienes ya salieron</label>
+    </div>
+    <div class="con-ficha">
+      <div id="grupos-casa"></div>
+      <aside class="panel ficha" id="ficha-casa" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ================= PUENTES ================= -->
+  <section class="vista" id="v-puentes" role="tabpanel" hidden>
+    <p class="lead">Un puente es un vínculo entre el Congreso y la Casa de Nariño que un medio afirma con nombre propio. Si no hay fuente, no hay puente.</p>
+    <div class="con-ficha">
+      <div>
+        <div class="panel plaza">
+          <div class="controles">
+            <span class="leyenda"><span class="punto" style="background:var(--entra)"></span>En el cargo</span>
+            <span class="leyenda"><span class="punto" style="background:#fff;border:2px solid var(--sale)"></span>Salió</span>
+            <span class="leyenda"><span class="punto" style="background:#fff;border:2px solid var(--proceso)"></span>Proceso abierto</span>
+            <span class="leyenda"><svg width="26" height="10" aria-hidden="true"><path d="M1 9 Q13 -3 25 9" stroke="var(--puente)" fill="none" stroke-width="2"/></svg>Puente</span>
+            <label style="margin-left:auto"><input type="checkbox" id="verInterna"> Vínculos internos del Gobierno</label>
+          </div>
+          <svg id="lienzo" viewBox="0 0 1000 600" role="img" aria-label="Plaza con el Capitolio a la izquierda y la Casa de Nariño a la derecha; las líneas naranjas son vínculos entre el Congreso y el Gobierno."></svg>
+        </div>
+        <div class="puente-lista" id="lista-puentes"></div>
+      </div>
+      <aside class="panel ficha" id="ficha-puentes" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ================= MOVIMIENTOS ================= -->
+  <section class="vista" id="v-movimientos" role="tabpanel" hidden>
+    <div class="kpis" id="kpis"></div>
+    <div class="filtros" id="filtros">
+      <button data-dir="todos" aria-pressed="true">Todos</button>
+      <button data-dir="entra" aria-pressed="false">Entran</button>
+      <button data-dir="sale" aria-pressed="false">Salen</button>
+      <button data-dir="proceso" aria-pressed="false">Procesos</button>
+      <span style="width:12px"></span>
+      <button data-inst="todas" aria-pressed="true">Ambas instituciones</button>
+      <button data-inst="ejecutivo" aria-pressed="false">Casa de Nariño</button>
+      <button data-inst="congreso" aria-pressed="false">Congreso</button>
+      <input type="search" id="buscar" placeholder="Buscar persona o entidad" aria-label="Buscar persona o entidad">
+    </div>
+    <table>
+      <thead><tr><th>Fecha</th><th></th><th>Persona</th><th>Cargo y entidad</th><th>Acto</th><th>Fuente</th></tr></thead>
+      <tbody id="filas"></tbody>
+    </table>
+  </section>
+</main>
+
+<div id="tip" role="tooltip"></div>
+<footer id="pie"></footer>
+
+<script src="datos.js"></script>
+<script>
+(function () {
+  const D = window.PLAZA;
+  const P = Object.fromEntries(D.personas.map(p => [p.id, p]));
+  const C = D.curules || [];
+  const NS = 'http://www.w3.org/2000/svg';
+  const TIPO = {
+    designacion_anunciada: 'Designación anunciada', nombramiento: 'Nombramiento', posesion: 'Posesión',
+    encargo: 'Encargo', asume_curul: 'Asume curul', renuncia: 'Renuncia', salida: 'Salida',
+    fin_encargo: 'Fin del encargo', insubsistencia: 'Insubsistencia', renuncia_curul: 'Renuncia a la curul',
+    perdida_investidura_firme: 'Pérdida de investidura (en firme)', silla_vacia: 'Silla vacía',
+    captura: 'Captura', llamado_juicio: 'Llamado a juicio', perdida_investidura_1a: 'Pérdida de investidura (1.ª instancia)',
+    suspension: 'Suspensión', otro: 'Otro'
+  };
+  const VTIPO = {
+    excongresista: 'Excongresista', congresista_electo: 'Congresista electo', candidato_congreso: 'Candidato al Congreso',
+    utl: 'Trabajó en una UTL', familiar: 'Familiar', socio_profesional: 'Socio profesional',
+    cofundador_partido: 'Cofundador de partido', apoyo_campana: 'Apoyo de campaña',
+    colaborador_cercano: 'Colaborador cercano', operador_politico: 'Operador político'
+  };
+  const COLOR = {
+    'Pacto Histórico': '#7b2d8e', 'Centro Democrático': '#1f4e8c', 'Partido Liberal': '#d0312d',
+    'Partido Conservador': '#4a9bd6', 'Partido de la U': '#f08a24', 'Cambio Radical': '#8b1e3f',
+    'Alianza Verde': '#3a9d3a', 'Salvación Nacional': '#6b4f2e', 'Ahora Colombia / MIRA': '#00a3b4',
+    'Creemos': '#e0b000', 'Curules de paz (CITREP)': '#8fa58a', 'Indígenas': '#b5651d',
+    'Afrodescendientes': '#c98a3a', 'Estatuto de la Oposición': '#3b3b3b', 'Otros partidos y coaliciones': '#b8ad98'
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const fechaTxt = f => {
+    const m = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const [y, mo, d] = f.split('-');
+    return (d ? +d + ' ' : '') + m[+mo - 1] + ' ' + y;
+  };
+  const iniciales = n => { const w = n.split(' ').filter(Boolean); return (w[0][0] + (w.length > 2 ? w[w.length - 2] : w[w.length - 1])[0]).toUpperCase(); };
+  const chip = e => {
+    if (e.direccion === 'entra') return '<span class="chip entra">Entra</span>';
+    if (e.naturaleza === 'sancion_en_firme') return '<span class="chip firme">Sanción</span>';
+    if (e.direccion === 'sale') return '<span class="chip sale">Sale</span>';
+    return '<span class="chip proceso">Proceso</span>';
+  };
+  const pendiente = f => f.estado === 'pendiente' ? ' <span class="chip pend" title="Falta la revisión humana">sin revisar</span>' : '';
+
+  const eventosDe = {};
+  D.eventos.forEach(e => (eventosDe[e.persona_id] ||= []).push(e));
+  Object.values(eventosDe).forEach(l => l.sort((a, b) => a.fecha < b.fecha ? 1 : -1));
+  const conProceso = id => (eventosDe[id] || []).some(e => e.direccion === 'proceso');
+  const puentes = D.vinculos.filter(v => v.es_puente === 'si');
+  const conPuente = new Set(puentes.flatMap(v => [v.persona_a, v.persona_b]));
+  const estadoDe = id => {
+    if (conProceso(id)) return 'proceso';
+    const p = P[id];
+    if (p.institucion === 'ejecutivo' && !p.cargo_actual) return 'salio';
+    return 'activo';
+  };
+
+  // ---------- Bloque reutilizable: movimientos y vínculos de una persona ----------
+  function historial(id, abrirOtro) {
+    if (!id || !P[id]) return '';
+    const evs = eventosDe[id] || [];
+    const vs = D.vinculos.filter(v => v.persona_a === id || v.persona_b === id);
+    return `
+      ${P[id].nota ? `<p style="font-size:13.5px">${esc(P[id].nota)}</p>` : ''}
+      <h3>Movimientos</h3>
+      ${evs.length ? evs.map(e => `<div class="item">${chip(e)} <b>${esc(TIPO[e.tipo])}</b> · ${fechaTxt(e.fecha)}${pendiente(e)}<br>
+        ${esc(e.cargo)} · ${esc(e.entidad)}${e.acto ? ' · ' + esc(e.acto) : ''}
+        ${e.cargo_anterior ? `<div class="muted">Antes: ${esc(e.cargo_anterior)}</div>` : ''}
+        ${e.nota ? `<div class="muted">${esc(e.nota)}</div>` : ''}
+        <div><a href="${esc(e.fuente_url)}" target="_blank" rel="noopener">${esc(e.fuente_medio)} ↗</a></div></div>`).join('')
+        : '<p class="muted">Sin movimientos registrados.</p>'}
+      <h3>Vínculos con fuente</h3>
+      ${vs.length ? vs.map(v => {
+        const otro = v.persona_a === id ? v.persona_b : v.persona_a;
+        const nombreOtro = otro === '@congreso' ? 'Congreso' : (P[otro] ? P[otro].nombre : otro);
+        return `<div class="item">${v.es_puente === 'si' ? '<span class="chip puente">Puente</span> ' : ''}<b>${esc(VTIPO[v.tipo])}</b> · ${otro === '@congreso' ? esc(nombreOtro) : `<button class="persona" data-id="${esc(otro)}">${esc(nombreOtro)}</button>`}${pendiente(v)}
+          <div>${esc(v.afirmacion)}</div>
+          <div class="muted">Evidencia ${esc(v.evidencia)} · <a href="${esc(v.fuente_url)}" target="_blank" rel="noopener">${esc(v.fuente_medio)} ↗</a></div></div>`;
+      }).join('') : '<p class="muted">Sin vínculos registrados.</p>'}`;
+  }
+  // Clic en cualquier nombre de persona: abre su ficha en la pestaña que le corresponde
+  const curulDePersona = Object.fromEntries(C.filter(c => c.persona_id).map(c => [c.persona_id, c]));
+  function irAPersona(id) {
+    const c = curulDePersona[id];
+    if (c) { mostrar('congreso'); elegirCamara(c.camara); abrirCurul(c.id); return; }
+    const p = P[id];
+    if (!p) return;
+    if (p.institucion === 'congreso') { mostrar('puentes'); abrirFichaPuentes(id); return; }
+    mostrar('casa'); abrirFuncionario(id);
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.persona[data-id]');
+    if (b) irAPersona(b.dataset.id);
+  });
+
+  // ---------- Pestañas ----------
+  const vistas = ['congreso', 'casa', 'puentes', 'movimientos'];
+  function mostrar(v) {
+    if (!vistas.includes(v)) v = 'congreso';
+    vistas.forEach(x => {
+      document.getElementById('v-' + x).hidden = x !== v;
+      document.querySelector(`nav [data-vista="${x}"]`).setAttribute('aria-selected', x === v);
+    });
+    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  }
+  document.querySelector('nav.pestanas').addEventListener('click', e => {
+    const b = e.target.closest('button[data-vista]'); if (b) { mostrar(b.dataset.vista); window.scrollTo({ top: 0 }); }
+  });
+  window.addEventListener('hashchange', () => mostrar(location.hash.slice(1)));
+
+  // ---------- Cabecera ----------
+  const pend = D.eventos.concat(D.vinculos).filter(f => f.estado === 'pendiente').length;
+  document.getElementById('aviso').innerHTML = `<b>Borrador privado.</b> ${pend} filas sin revisar · datos al ${fechaTxt(D.generado)}`;
+  document.getElementById('n-congreso').textContent = C.length;
+  document.getElementById('n-casa').textContent = D.personas.filter(p => p.institucion === 'ejecutivo').length;
+  document.getElementById('n-puentes').textContent = puentes.length;
+  document.getElementById('n-mov').textContent = D.eventos.length;
+
+  const tip = document.getElementById('tip');
+  function verTip(html, x, y) {
+    tip.innerHTML = html; tip.style.opacity = 1;
+    const w = tip.offsetWidth;
+    tip.style.left = Math.min(x + 14, innerWidth - w - 8) + 'px';
+    tip.style.top = (y - 40) + 'px';
+  }
+  const ocultarTip = () => { tip.style.opacity = 0; };
+
+  // =====================================================================
+  //  CONGRESO: hemiciclo
+  // =====================================================================
+  let camaraActual = 'senado', bancadaFiltro = null, curulActiva = null, modo = 'bancada';
+  const POSTURA = {
+    oposicion: { t: 'Oposición', c: '#b8324a' }, independiente: { t: 'Independientes', c: '#d9a21b' },
+    sin: { t: 'Sin declaración', c: '#a8a29a' }, gobierno: { t: 'Gobierno', c: '#2b5c8a' }
+  };
+  const ORDEN_POSTURA = ['oposicion', 'independiente', 'sin', 'gobierno'];
+  const REGLA = Object.fromEntries((D.posturas || []).map(r => [r.id, r]));
+  const grupoDe = c => modo === 'postura' ? (c.postura || 'sin') : c.bancada;
+  const colorDe = g => modo === 'postura' ? POSTURA[g].c : (COLOR[g] || '#999');
+  const nombreGrupo = g => modo === 'postura' ? POSTURA[g].t : g;
+  const hemi = document.getElementById('hemiciclo');
+  const fichaC = document.getElementById('ficha-congreso');
+  const credito = document.getElementById('credito-fotos');
+
+  function posiciones(n) {
+    // Filas concéntricas de un semicírculo; cada fila recibe sillas en proporción a su largo.
+    const Ro = 0.97, Ri = 0.36;
+    let R = 3, cap, radios, paso;
+    while (true) {
+      paso = (Ro - Ri) / R;
+      radios = Array.from({ length: R }, (_, i) => Ri + paso * (i + 0.5));
+      cap = radios.map(r => Math.floor(Math.PI * r / paso) + 1);
+      if (cap.reduce((a, b) => a + b, 0) >= n) break;
+      R++;
+    }
+    const total = cap.reduce((a, b) => a + b, 0);
+    let asign = cap.map(c => Math.floor(c * n / total));
+    let falta = n - asign.reduce((a, b) => a + b, 0);
+    for (let i = R - 1; falta > 0; i = (i - 1 + R) % R) { if (asign[i] < cap[i]) { asign[i]++; falta--; } }
+    const pts = [];
+    radios.forEach((r, i) => {
+      const k = asign[i];
+      for (let j = 0; j < k; j++) {
+        const t = k === 1 ? Math.PI / 2 : Math.PI - j * Math.PI / (k - 1);
+        pts.push({ t, r, x: 0.5 + 0.5 * r * Math.cos(t), y: 0.96 - 0.9 * r * Math.sin(t) });
+      }
+    });
+    pts.sort((a, b) => (b.t - a.t) || (a.r - b.r));
+    return { pts, diam: paso * 0.86 };
+  }
+
+  function curulesDe(cam) {
+    const lista = C.filter(c => c.camara === cam);
+    const tam = {};
+    lista.forEach(c => tam[c.bancada] = (tam[c.bancada] || 0) + 1);
+    const especiales = ['Curules de paz (CITREP)', 'Indígenas', 'Afrodescendientes', 'Estatuto de la Oposición', 'Otros partidos y coaliciones'];
+    const orden = Object.keys(tam).sort((a, b) => {
+      const ea = especiales.includes(a), eb = especiales.includes(b);
+      if (ea !== eb) return ea ? 1 : -1;
+      return tam[b] - tam[a] || a.localeCompare(b);
+    });
+    if (modo === 'postura') {
+      const tp = {};
+      lista.forEach(c => tp[c.postura || 'sin'] = (tp[c.postura || 'sin'] || 0) + 1);
+      const op = ORDEN_POSTURA.filter(k => tp[k]);
+      lista.sort((a, b) => op.indexOf(a.postura || 'sin') - op.indexOf(b.postura || 'sin') ||
+        orden.indexOf(a.bancada) - orden.indexOf(b.bancada) || a.nombre.localeCompare(b.nombre));
+      return { lista, orden: op, tam: tp };
+    }
+    lista.sort((a, b) => orden.indexOf(a.bancada) - orden.indexOf(b.bancada) || a.nombre.localeCompare(b.nombre));
+    return { lista, orden, tam };
+  }
+
+  const lienzo = document.getElementById('lienzo-hemi');
+  let sillas = {}, camaraDibujada = null, fondo = null, estrado = null, ultimoPts = {};
+  // Edad al día de hoy, a partir de la fecha de nacimiento con fuente.
+  function edadDe(c) {
+    const f = c.perfil && c.perfil.nacimiento; if (!f) return null;
+    const [a, m, d] = f.split('-').map(Number), hoy = new Date();
+    return hoy.getFullYear() - a - ((hoy.getMonth() + 1 < m || (hoy.getMonth() + 1 === m && hoy.getDate() < d)) ? 1 : 0);
+  }
+  function textoEdad(c) {
+    const e = edadDe(c); if (e == null) return '';
+    return (c.perfil.nacimiento_aprox ? '≈ ' : '') + e + ' años';
+  }
+  const pctTxt = p => (p >= 1 ? Math.round(p) : p.toLocaleString('es-CO', { maximumFractionDigits: 1 })) + ' %';
+  function listaY(xs) { return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }
+  function bloqueVotos(c) {
+    const p = c.perfil;
+    if (!p) return '';
+    const fuente = p.votos_fuente_url ? ` <a href="${esc(p.votos_fuente_url)}" target="_blank" rel="noopener">${esc(p.votos_fuente_medio)} ↗</a>` : '';
+    if (p.votos_tipo === 'sin_datos' || !p.municipios.length)
+      return `<div class="dato"><b>Municipios con mayor votación:</b> <span class="muted">${esc(p.votos_nota || 'sin datos')}</span></div>`;
+    const munis = p.municipios.map(m => `${esc(m.municipio)}${c.camara === 'senado' && m.departamento !== m.municipio ? ` <span class="muted">(${esc(m.departamento)})</span>` : ''} (${pctTxt(m.pct)})`);
+    const total = p.votos_total.toLocaleString('es-CO');
+    return `<div class="dato"><b>Municipios con mayor votación${p.votos_tipo === 'lista' ? ' de su lista' : ''}:</b> ${listaY(munis)}</div>
+      <div class="dato muted" style="font-size:12px">Porcentaje sobre ${total} votos ${p.votos_tipo === 'lista' ? 'de la lista ' + esc(p.votos_lista) : 'propios'}${c.camara === 'senado' ? ' en todo el país y el exterior' : ' en su circunscripción'}.${p.votos_nota ? ' ' + esc(p.votos_nota) : ''}${fuente}</div>`;
+  }
+  function bloqueEdad(c) {
+    const p = c.perfil; const t = textoEdad(c);
+    if (!t) return '<div class="dato"><b>Edad:</b> <span class="muted">sin fecha de nacimiento con fuente</span></div>';
+    const [a, m, d] = p.nacimiento.split('-').map(Number);
+    const fecha = p.nacimiento_aprox ? `en ${a}` : 'el ' + new Date(a, m - 1, d).toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<div class="dato"><b>Edad:</b> ${t} <span class="muted">(nació ${fecha} ·<a href="${esc(p.nacimiento_fuente_url)}" target="_blank" rel="noopener">${esc(p.nacimiento_fuente_medio)} ↗</a>)</span>${p.nacimiento_nota ? `<div class="muted" style="font-size:12px">${esc(p.nacimiento_nota)}</div>` : ''}</div>`;
+  }
+  function crearSilla(c, diam) {
+    const b = document.createElement('button');
+    b.className = 'silla quieta' + (c.estado_curul === 'silla_vacia' ? ' vacia' : '');
+    b.dataset.id = c.id;
+    b.style.width = (diam * 100 / 2) + '%';
+    b.style.aspectRatio = '1';
+    if (c.foto && c.estado_curul !== 'silla_vacia') b.style.backgroundImage = `url("${c.foto}")`;
+    else b.innerHTML = `<span class="ini">${c.estado_curul === 'silla_vacia' ? '∅' : esc(iniciales(c.nombre))}</span>`;
+    const pid = c.persona_id;
+    if (pid && conPuente.has(pid)) b.insertAdjacentHTML('beforeend', '<span class="marca pte"></span>');
+    if (pid && conProceso(pid)) b.insertAdjacentHTML('beforeend', '<span class="marca proc"></span>');
+    b.setAttribute('aria-label', `${c.nombre}, ${c.bancada}${c.estado_curul === 'silla_vacia' ? ', silla vacía' : ''}`);
+    b.addEventListener('mouseenter', ev => verTip(`<b>${esc(c.nombre)}</b>${textoEdad(c) ? ' · ' + textoEdad(c) : ''}<br>${esc(c.partido || c.bancada)} · ${esc(c.circunscripcion)}${modo === 'postura' ? '<br>' + POSTURA[c.postura || 'sin'].t : ''}`, ev.clientX, ev.clientY));
+    b.addEventListener('mousemove', ev => verTip(tip.innerHTML, ev.clientX, ev.clientY));
+    b.addEventListener('mouseleave', ocultarTip);
+    b.addEventListener('click', () => { if (!huboArrastre) abrirCurul(c.id); });
+    return b;
+  }
+
+  function pintarHemiciclo() {
+    const { lista, orden, tam } = curulesDe(camaraActual);
+    const { pts, diam } = posiciones(lista.length);
+    const q = norm(document.getElementById('buscar-congreso').value.trim());
+    const nueva = camaraDibujada !== camaraActual;
+    if (nueva) {
+      lienzo.innerHTML = ''; sillas = {};
+      fondo = document.createElementNS(NS, 'svg');
+      fondo.setAttribute('class', 'fondo-postura');
+      fondo.setAttribute('viewBox', `0 0 1000 ${(1000 / 1.8).toFixed(1)}`);
+      fondo.setAttribute('preserveAspectRatio', 'none');
+      fondo.setAttribute('aria-hidden', 'true');
+      lienzo.appendChild(fondo);
+      lista.forEach(c => { sillas[c.id] = crearSilla(c, diam); lienzo.appendChild(sillas[c.id]); });
+      estrado = document.createElement('div'); estrado.className = 'estrado'; lienzo.appendChild(estrado);
+      camaraDibujada = camaraActual;
+    }
+    ultimoPts = {};
+    lista.forEach((c, i) => {
+      const p = pts[i], b = sillas[c.id];
+      ultimoPts[c.id] = p;
+      // Pequeño escalonamiento: las sillas no se mueven todas a la vez
+      b.style.transitionDelay = nueva ? '0s' : `${Math.min(0.35, (i % 40) * 0.009)}s, ${Math.min(0.35, (i % 40) * 0.009)}s, 0s, 0s, 0s, 0s`;
+      b.style.left = (p.x * 100) + '%';
+      b.style.top = (p.y * 100) + '%';
+      b.style.setProperty('--c', colorDe(grupoDe(c)));
+      const coincide = (!bancadaFiltro || grupoDe(c) === bancadaFiltro) &&
+        (!q || norm(c.nombre + ' ' + c.partido + ' ' + c.circunscripcion + ' ' + c.bancada).includes(q));
+      b.classList.toggle('tenue', !coincide);
+      b.classList.toggle('activa', c.id === curulActiva);
+    });
+    if (nueva) requestAnimationFrame(() => requestAnimationFrame(() => lista.forEach(c => sillas[c.id].classList.remove('quieta'))));
+
+    const bp = document.getElementById('barra-postura');
+    if (modo === 'postura') {
+      // Sombreado de fondo: un sector del semicírculo por cada postura
+      const H = 1000 / 1.8, cx = 500, cy = 0.96 * H;
+      const pt = (r, a) => `${(cx + 500 * r * Math.cos(a)).toFixed(1)},${(cy - 500 * r * Math.sin(a)).toFixed(1)}`;
+      let d = '', i0 = 0;
+      orden.forEach(g => {
+        const i1 = i0 + tam[g] - 1;
+        const a0 = i0 === 0 ? Math.PI : (pts[i0 - 1].t + pts[i0].t) / 2;
+        const a1 = i1 === lista.length - 1 ? 0 : (pts[i1].t + pts[i1 + 1].t) / 2;
+        const ro = 1.02, ri = 0.27;
+        d += `<path d="M${pt(ro, a0)} A${500 * ro},${500 * ro} 0 0 1 ${pt(ro, a1)} L${pt(ri, a1)} A${500 * ri},${500 * ri} 0 0 0 ${pt(ri, a0)} Z" fill="${POSTURA[g].c}" fill-opacity=".13" stroke="${POSTURA[g].c}" stroke-opacity=".35"/>`;
+        i0 = i1 + 1;
+      });
+      fondo.innerHTML = d;
+      fondo.classList.add('visible');
+      const N = lista.length, may = Math.floor(N / 2) + 1;
+      bp.hidden = false;
+      bp.innerHTML = `<div class="pista">${orden.map(g => `<div style="flex:${tam[g]};background:${POSTURA[g].c}" title="${POSTURA[g].t}: ${tam[g]}">${tam[g] >= N * 0.12 ? POSTURA[g].t + ' ' + tam[g] : tam[g]}</div>`).join('')}
+        <span class="mayoria" style="left:${(100 * may / N).toFixed(2)}%" title="Mayoría simple"></span></div>
+        <div class="pie"><span>La línea punteada marca la mayoría simple: ${may} de ${N}.</span>
+        <span>Postura que cada partido declaró ante el CNE (Estatuto de la Oposición, plazo 7 sep 2026). No es el voto de cada congresista.</span></div>`;
+    } else { fondo.classList.remove('visible'); bp.hidden = true; }
+    estrado.innerHTML = `<b>${lista.length}</b><span>${camaraActual === 'senado' ? 'senadores' : 'representantes'}</span>`;
+
+    document.getElementById('bancadas').innerHTML = orden.map(b =>
+      `<button data-b="${esc(b)}" aria-pressed="${b === bancadaFiltro}" title="Resaltar y acercar"><i style="background:${colorDe(b)}"></i>${esc(nombreGrupo(b))} <b>${tam[b]}</b></button>`).join('');
+    credito.textContent = camaraActual === 'senado' ? 'Fotos: Senado de la República' : 'Fotos: Cámara de Representantes';
+  }
+
+  // ---------- Zoom y arrastre ----------
+  const Z = { k: 1, x: 0, y: 0 };
+  let huboArrastre = false;
+  const nivelZ = document.getElementById('zoom-nivel');
+  function aplicarZoom(suave = true) {
+    const W = hemi.clientWidth, H = hemi.clientHeight;
+    Z.k = Math.max(1, Math.min(6, Z.k));
+    Z.x = Math.min(0, Math.max(W - W * Z.k, Z.x));
+    Z.y = Math.min(0, Math.max(H - H * Z.k, Z.y));
+    lienzo.classList.toggle('suave', suave);
+    lienzo.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(${Z.k})`;
+    lienzo.style.setProperty('--hz', Math.max(1.12, 1.9 / Math.sqrt(Z.k)).toFixed(2));
+    hemi.classList.toggle('zoom', Z.k > 1.01);
+    nivelZ.hidden = Z.k <= 1.01;
+    nivelZ.textContent = `${Z.k.toFixed(1)}×  · arrastre para moverse`;
+  }
+  function zoomEn(k, px, py, suave = true) {
+    const nk = Math.max(1, Math.min(6, k));
+    Z.x = px - (px - Z.x) * nk / Z.k;
+    Z.y = py - (py - Z.y) * nk / Z.k;
+    Z.k = nk; aplicarZoom(suave);
+  }
+  const centro = () => [hemi.clientWidth / 2, hemi.clientHeight / 2];
+  const resetZoom = () => { Z.k = 1; Z.x = 0; Z.y = 0; aplicarZoom(); };
+  document.getElementById('zoom-mas').addEventListener('click', () => zoomEn(Z.k * 1.5, ...centro()));
+  document.getElementById('zoom-menos').addEventListener('click', () => zoomEn(Z.k / 1.5, ...centro()));
+  document.getElementById('zoom-reset').addEventListener('click', resetZoom);
+  hemi.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = hemi.getBoundingClientRect();
+    zoomEn(Z.k * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top, false);
+  }, { passive: false });
+  hemi.addEventListener('dblclick', e => {
+    if (e.target.closest('.zoom-ctrl')) return;
+    const r = hemi.getBoundingClientRect();
+    zoomEn(Z.k * 2, e.clientX - r.left, e.clientY - r.top);
+  });
+  let arr = null;
+  hemi.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zoom-ctrl') || Z.k <= 1.01) return;
+    arr = { x: e.clientX, y: e.clientY, zx: Z.x, zy: Z.y, id: e.pointerId };
+    huboArrastre = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!arr) return;
+    const dx = e.clientX - arr.x, dy = e.clientY - arr.y;
+    if (!huboArrastre && Math.hypot(dx, dy) < 5) return;
+    if (!huboArrastre) { huboArrastre = true; hemi.classList.add('arrastrando'); ocultarTip(); }
+    Z.x = arr.zx + dx; Z.y = arr.zy + dy; aplicarZoom(false);
+  });
+  window.addEventListener('pointerup', () => {
+    if (!arr) return;
+    arr = null; hemi.classList.remove('arrastrando');
+    setTimeout(() => { huboArrastre = false; }, 0);
+  });
+  window.addEventListener('resize', () => aplicarZoom(false));
+  function zoomAGrupo(g) {
+    const ids = C.filter(c => c.camara === camaraActual && grupoDe(c) === g).map(c => c.id);
+    const ps = ids.map(id => ultimoPts[id]).filter(Boolean);
+    if (!ps.length) return;
+    const W = hemi.clientWidth, H = hemi.clientHeight, m = 0.05;
+    const x0 = Math.min(...ps.map(p => p.x)) * W, x1 = Math.max(...ps.map(p => p.x)) * W;
+    const y0 = Math.min(...ps.map(p => p.y)) * H, y1 = Math.max(...ps.map(p => p.y)) * H;
+    const w = (x1 - x0) + W * m * 2, h = (y1 - y0) + H * m * 2.2;
+    Z.k = Math.max(1, Math.min(4.5, Math.min(W / w, H / h)));
+    Z.x = W / 2 - ((x0 + x1) / 2) * Z.k;
+    Z.y = H / 2 - ((y0 + y1) / 2) * Z.k;
+    aplicarZoom();
+  }
+  document.getElementById('bancadas').addEventListener('click', e => {
+    const b = e.target.closest('button[data-b]'); if (!b) return;
+    bancadaFiltro = bancadaFiltro === b.dataset.b ? null : b.dataset.b;
+    pintarHemiciclo();
+    if (bancadaFiltro) zoomAGrupo(bancadaFiltro); else resetZoom();
+  });
+  document.getElementById('buscar-congreso').addEventListener('input', pintarHemiciclo);
+  document.getElementById('modo').addEventListener('click', e => {
+    const b = e.target.closest('button[data-modo]'); if (!b || b.dataset.modo === modo) return;
+    modo = b.dataset.modo; bancadaFiltro = null;
+    document.querySelectorAll('[data-modo]').forEach(x => x.setAttribute('aria-pressed', x.dataset.modo === modo));
+    resetZoom(); pintarHemiciclo();
+  });
+  function elegirCamara(cam) {
+    if (cam === camaraActual) return;
+    camaraActual = cam; bancadaFiltro = null; resetZoom();
+    document.querySelectorAll('[data-camara]').forEach(x => x.setAttribute('aria-pressed', x.dataset.camara === cam));
+    pintarHemiciclo(); fichaInicialCongreso();
+  }
+  document.querySelector('.segmento:not(#modo)').addEventListener('click', e => {
+    const b = e.target.closest('button[data-camara]'); if (b) elegirCamara(b.dataset.camara);
+  });
+
+  function abrirCurul(id) {
+    const c = C.find(x => x.id === id); if (!c) return;
+    curulActiva = id;
+    hemi.querySelectorAll('.silla').forEach(s => s.classList.toggle('activa', s.dataset.id === id));
+    const vacia = c.estado_curul === 'silla_vacia';
+    fichaC.innerHTML = `
+      <div class="foto" style="--c:${COLOR[c.bancada] || '#999'};${c.foto && !vacia ? `background-image:url('${c.foto}')` : ''}">${c.foto && !vacia ? '' : (vacia ? '∅' : esc(iniciales(c.nombre)))}</div>
+      <h2>${esc(c.nombre)}</h2>
+      <div class="muted">${c.camara === 'senado' ? 'Senado de la República' : 'Cámara de Representantes'}</div>
+      ${vacia ? '<p><span class="chip proceso">Silla vacía</span></p>' : ''}
+      ${c.estado_curul === 'revisar' ? '<p><span class="chip pend">Por revisar</span></p>' : ''}
+      <div style="margin-top:10px">
+        ${bloqueEdad(c)}
+        ${bloqueVotos(c)}
+        <div class="dato"><b>Bancada:</b> ${esc(c.bancada)}</div>
+        ${c.partido && c.partido !== c.bancada ? `<div class="dato"><b>Partido o lista:</b> ${esc(c.partido)}</div>` : ''}
+        <div class="dato"><b>Circunscripción:</b> ${esc(c.circunscripcion)}</div>
+        ${(() => { const r = REGLA[c.postura_id]; return r
+          ? `<div class="dato"><b>Frente al Gobierno:</b> <span class="chip" style="background:${POSTURA[c.postura].c}">${{ gobierno: 'De gobierno', independiente: 'Independiente', oposicion: 'Oposición' }[c.postura]}</span> <span class="muted">(${esc(r.partido)} · <a href="${esc(r.fuente_url)}" target="_blank" rel="noopener">${esc(r.fuente_medio)} ↗</a>)</span></div>`
+          : '<div class="dato"><b>Frente al Gobierno:</b> <span class="muted">sin declaración con fuente</span></div>'; })()}
+        ${c.nota ? `<div class="dato muted">${esc(c.nota)}</div>` : ''}
+        <div class="dato muted">${c.perfil_url ? `<a href="${esc(c.perfil_url)}" target="_blank" rel="noopener">Perfil oficial ↗</a> · ` : ''}<a href="${esc(c.fuente_url)}" target="_blank" rel="noopener">Fuente ↗</a></div>
+      </div>
+      ${c.persona_id ? historial(c.persona_id) : '<h3>Movimientos y vínculos</h3><p class="muted">Todavía no hay movimientos ni vínculos con fuente para esta curul.</p>'}`;
+  }
+  function fichaInicialCongreso() {
+    curulActiva = null;
+    const n = C.filter(c => c.camara === camaraActual);
+    const vac = n.filter(c => c.estado_curul === 'silla_vacia').length;
+    const conP = n.filter(c => c.persona_id && conPuente.has(c.persona_id)).length;
+    fichaC.innerHTML = `<h2>${camaraActual === 'senado' ? 'Senado' : 'Cámara de Representantes'}</h2>
+      <p style="font-size:13.5px">Cada silla es una curul del periodo 2026–2030, con la foto oficial del congresista. El color indica la bancada o, con el otro botón, la postura de su partido frente al Gobierno.</p>
+      <div class="dato"><b>${n.length}</b> curules${vac ? ` · <b>${vac}</b> en silla vacía` : ''}</div>
+      <div class="dato"><b>${conP}</b> con un puente documentado hacia la Casa de Nariño</div>
+      <p class="muted" style="margin-top:12px">Haga clic en una silla para ver la ficha. Un clic en una bancada la resalta y la acerca. También puede acercar con + y −, con la rueda del ratón o con doble clic, y arrastrar para moverse.</p>`;
+  }
+
+  // =====================================================================
+  //  CASA DE NARIÑO
+  // =====================================================================
+  const NIVEL = [
+    ['presidente', 'Presidente'], ['gabinete', 'Gabinete'], ['presidencia', 'Presidencia (DAPRE)'],
+    ['viceministerio', 'Viceministerios'], ['entidad', 'Entidades y departamentos'],
+    ['fuerza_publica', 'Fuerza Pública'], ['diplomatico', 'Cuerpo diplomático']
+  ];
+  const fichaK = document.getElementById('ficha-casa');
+  let funcionarioActivo = null;
+  function pintarCasa() {
+    const q = norm(document.getElementById('buscar-casa').value.trim());
+    const verSal = document.getElementById('ver-salidas').checked;
+    const ejec = D.personas.filter(p => p.institucion === 'ejecutivo');
+    document.getElementById('grupos-casa').innerHTML = NIVEL.map(([niv, titulo]) => {
+      let l = ejec.filter(p => p.nivel === niv);
+      const activos = l.filter(p => estadoDe(p.id) !== 'salio').length;
+      l = l.filter(p => (verSal || estadoDe(p.id) !== 'salio') &&
+        (!q || norm(p.nombre + ' ' + p.cargo_actual + ' ' + p.entidad_actual).includes(q)));
+      if (!l.length) return '';
+      l.sort((a, b) => (estadoDe(a.id) === 'salio') - (estadoDe(b.id) === 'salio') || a.nombre.localeCompare(b.nombre));
+      return `<div class="grupo"><h3>${titulo}<span class="muted">${activos} en el cargo</span></h3><div class="tarjetas">${l.map(p => {
+        const st = estadoDe(p.id);
+        const ultimo = (eventosDe[p.id] || [])[0];
+        return `<button class="tarjeta${st === 'salio' ? ' fuera' : ''}${p.id === funcionarioActivo ? ' activa' : ''}" data-fid="${esc(p.id)}">
+          ${p.foto ? `<span class="avatar con-foto" style="background-image:url('${esc(p.foto.foto)}')"></span>` : `<span class="avatar">${esc(iniciales(p.nombre))}</span>`}
+          <span><span class="nom">${esc(p.nombre)}</span><br>
+          <span class="car">${esc(p.cargo_actual || (ultimo ? 'Salió · ' + ultimo.cargo : 'Fuera del cargo'))}${p.entidad_actual && p.cargo_actual ? ' · ' + esc(p.entidad_actual) : ''}</span>
+          <span class="chips">${st === 'salio' ? '<span class="chip sale">Salió</span>' : ''}${st === 'proceso' ? '<span class="chip proceso">Proceso</span>' : ''}${conPuente.has(p.id) ? '<span class="chip puente">Puente</span>' : ''}</span></span>
+        </button>`;
+      }).join('')}</div></div>`;
+    }).join('') || '<p class="muted">Nada coincide con la búsqueda.</p>';
+  }
+  document.getElementById('grupos-casa').addEventListener('click', e => {
+    const b = e.target.closest('[data-fid]'); if (b) abrirFuncionario(b.dataset.fid);
+  });
+  document.getElementById('buscar-casa').addEventListener('input', pintarCasa);
+  document.getElementById('ver-salidas').addEventListener('change', pintarCasa);
+  function abrirFuncionario(id) {
+    const p = P[id]; if (!p) return;
+    funcionarioActivo = id; pintarCasa();
+    const st = estadoDe(id);
+    fichaK.innerHTML = `
+      <div class="foto" style="--c:${st === 'salio' ? 'var(--sale)' : 'var(--entra)'};${p.foto ? `background-image:url('${esc(p.foto.foto)}')` : ''}">${p.foto ? '' : esc(iniciales(p.nombre))}</div>
+      <h2>${esc(p.nombre)}</h2>
+      <div class="muted">${esc(p.cargo_actual || 'Fuera del cargo')}${p.entidad_actual ? ' · ' + esc(p.entidad_actual) : ''}</div>
+      ${p.partido ? `<div class="muted">Partido: ${esc(p.partido)}</div>` : ''}
+      ${p.foto ? `<div class="muted" style="font-size:12px;margin-top:4px">Foto: ${esc(p.foto.credito)}${p.foto.licencia ? ' · ' + esc(p.foto.licencia) : ''} · <a href="${esc(p.foto.fuente_url)}" target="_blank" rel="noopener">fuente ↗</a></div>` : ''}
+      ${historial(id)}`;
+    const t = document.querySelector(`[data-fid="${CSS.escape(id)}"]`);
+    if (t) t.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  const ejecutivos = D.personas.filter(p => p.institucion === 'ejecutivo');
+  const salieron = ejecutivos.filter(p => estadoDe(p.id) === 'salio').length;
+  fichaK.innerHTML = `<h2>Casa de Nariño</h2>
+    <p style="font-size:13.5px">El Gobierno de Abelardo de la Espriella desde el 7 de agosto de 2026: el gabinete, la Presidencia y los cargos que dependen de ellos.</p>
+    <div class="dato"><b>${ejecutivos.length - salieron}</b> personas en el cargo · <b>${salieron}</b> ya salieron</div>
+    <div class="dato"><b>${ejecutivos.filter(p => conPuente.has(p.id)).length}</b> con un puente documentado hacia el Congreso</div>
+    <p class="muted" style="margin-top:12px">Haga clic en una tarjeta para ver su ficha. Las fotos salen de Wikimedia Commons o de la página oficial de cada entidad, con su crédito en la ficha. Quien aún no tiene foto con fuente aparece con sus iniciales.</p>`;
+
+  // =====================================================================
+  //  PUENTES: la plaza
+  // =====================================================================
+  const svg = document.getElementById('lienzo');
+  const fichaPt = document.getElementById('ficha-puentes');
+  const el = (tag, attrs, padre = svg) => {
+    const x = document.createElementNS(NS, tag);
+    for (const k in attrs) x.setAttribute(k, attrs[k]);
+    padre.appendChild(x); return x;
+  };
+  el('rect', { x: 0, y: 250, width: 1000, height: 350, fill: '#efe9dc' });
+  for (let x = 20; x < 1000; x += 40) el('line', { x1: x, y1: 250, x2: x, y2: 600, stroke: '#e5dccb', 'stroke-width': 1 });
+  for (let y = 270; y < 600; y += 40) el('line', { x1: 0, y1: y, x2: 1000, y2: y, stroke: '#e5dccb', 'stroke-width': 1 });
+  function edificio(x, ancho, titulo, sub, conFronton) {
+    const g = el('g', {});
+    el('rect', { x, y: 120, width: ancho, height: 130, fill: '#e6dece', stroke: '#b9ad95' }, g);
+    el('rect', { x: x - 8, y: 106, width: ancho + 16, height: 16, fill: '#d9cfba', stroke: '#b9ad95' }, g);
+    if (conFronton) el('polygon', { points: `${x + ancho / 2 - 70},106 ${x + ancho / 2},70 ${x + ancho / 2 + 70},106`, fill: '#d9cfba', stroke: '#b9ad95' }, g);
+    const cols = conFronton ? 6 : 12, zona = conFronton ? 140 : ancho - 30, x0 = x + (ancho - zona) / 2;
+    for (let i = 0; i < cols; i++) el('rect', { x: x0 + (zona / (cols - 1)) * i - 4, y: 124, width: 8, height: 112, fill: '#f6f1e6', stroke: '#c4b8a0' }, g);
+    el('rect', { x: x - 14, y: 236, width: ancho + 28, height: 14, fill: '#d2c7af' }, g);
+    el('text', { x: x + ancho / 2, y: 40, 'text-anchor': 'middle', style: 'font:700 17px Georgia,serif;fill:#1d1b18' }, g).textContent = titulo;
+    el('text', { x: x + ancho / 2, y: 58, 'text-anchor': 'middle', style: 'font:12px system-ui,sans-serif;fill:#5a554c' }, g).textContent = sub;
+  }
+  edificio(50, 360, 'Capitolio Nacional', 'Congreso de la República', false);
+  edificio(640, 300, 'Casa de Nariño', 'Presidencia y Gobierno nacional', true);
+  el('rect', { x: 489, y: 286, width: 22, height: 26, fill: '#cfc4ab' });
+  el('circle', { cx: 500, cy: 278, r: 9, fill: '#8f8571' });
+  const PUERTA = { x: 230, y: 262 };
+
+  const conVinculo = new Set(D.vinculos.flatMap(v => [v.persona_a, v.persona_b]));
+  const ejecPlaza = D.personas.filter(p => p.institucion === 'ejecutivo' &&
+    (['presidente', 'gabinete', 'presidencia'].includes(p.nivel) || conVinculo.has(p.id)));
+  const ordenNivel = { presidente: 0, gabinete: 1, presidencia: 2, viceministerio: 3, entidad: 4, fuerza_publica: 5, diplomatico: 6 };
+  ejecPlaza.sort((a, b) => (ordenNivel[a.nivel] - ordenNivel[b.nivel]) || (estadoDe(a.id) === 'salio') - (estadoDe(b.id) === 'salio'));
+  const congPlaza = D.personas.filter(p => p.institucion === 'congreso');
+  const pos = {};
+  function rejilla(lista, x0, x1, y0, paso) {
+    const porFila = Math.max(1, Math.floor((x1 - x0) / paso) + 1);
+    lista.forEach((p, i) => {
+      const f = Math.floor(i / porFila), c = i % porFila;
+      pos[p.id] = { x: x0 + c * paso + (f % 2) * paso / 2, y: y0 + f * 52, arriba: c % 2 === 1 };
+    });
+  }
+  ejecPlaza.filter(p => p.nivel === 'presidente').forEach(p => pos[p.id] = { x: 790, y: 272 });
+  rejilla(ejecPlaza.filter(p => p.nivel !== 'presidente'), 596, 946, 322, 58);
+  rejilla(congPlaza, 80, 400, 330, 106);
+  const capaArcos = el('g', {}), capaInterna = el('g', { style: 'display:none' }), capaNodos = el('g', {});
+  const curva = (a, b, alto) => `M${a.x},${a.y} Q${(a.x + b.x) / 2},${Math.min(a.y, b.y) - alto} ${b.x},${b.y}`;
+  const arcosPorPersona = {};
+  puentes.forEach((v, i) => {
+    const desde = v.persona_b === '@congreso' ? PUERTA : pos[v.persona_b], hasta = pos[v.persona_a];
+    if (!desde || !hasta) return;
+    const a = el('path', { d: curva(desde, hasta, 120 + (i % 5) * 18), class: 'arco' }, capaArcos);
+    [v.persona_a, v.persona_b].forEach(id => (arcosPorPersona[id] ||= []).push(a));
+  });
+  D.vinculos.filter(v => v.es_puente === 'no').forEach(v => {
+    const a = pos[v.persona_a], b = pos[v.persona_b];
+    if (a && b) el('path', { d: curva(a, b, 30), class: 'interno' }, capaInterna);
+  });
+  document.getElementById('verInterna').addEventListener('change', e => { capaInterna.style.display = e.target.checked ? '' : 'none'; });
+  const apellido = n => { const p = n.split(' '); return p.length > 2 ? p.slice(-2).join(' ') : p.slice(-1)[0]; };
+  function resaltar(id) {
+    const todos = capaArcos.querySelectorAll('.arco');
+    todos.forEach(a => a.classList.remove('tenue', 'activo'));
+    if (!id || !arcosPorPersona[id]) return;
+    todos.forEach(a => a.classList.add('tenue'));
+    arcosPorPersona[id].forEach(a => { a.classList.remove('tenue'); a.classList.add('activo'); });
+  }
+  [...ejecPlaza, ...congPlaza].forEach(p => {
+    const q = pos[p.id]; if (!q) return;
+    const st = estadoDe(p.id);
+    const g = el('g', { class: 'nodo', tabindex: 0, role: 'button', 'aria-label': `${p.nombre}. ${p.cargo_actual || 'Fuera del cargo'}` }, capaNodos);
+    const r = p.nivel === 'presidente' ? 11 : 8;
+    el('circle', { cx: q.x, cy: q.y, r,
+      fill: st === 'activo' ? (p.institucion === 'congreso' ? '#4a5a7a' : 'var(--entra)') : '#fffdf8',
+      stroke: st === 'proceso' ? 'var(--proceso)' : st === 'salio' ? 'var(--sale)' : '#fffdf8',
+      'stroke-width': st === 'activo' ? 1.5 : 2.5 }, g);
+    if (conPuente.has(p.id) || p.nivel === 'presidente' || p.institucion === 'congreso')
+      el('text', { x: q.x, y: q.arriba ? q.y - r - 5 : q.y + r + 14, 'text-anchor': 'middle', class: 'etiqueta' }, g).textContent = p.nivel === 'presidente' ? 'Presidente' : apellido(p.nombre);
+    g.addEventListener('click', () => abrirFichaPuentes(p.id));
+    g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirFichaPuentes(p.id); } });
+    g.addEventListener('mouseenter', ev => { resaltar(p.id); verTip(`<b>${esc(p.nombre)}</b><br>${esc(p.cargo_actual || 'salió')}`, ev.clientX, ev.clientY); });
+    g.addEventListener('mouseleave', () => { resaltar(null); ocultarTip(); });
+  });
+  el('circle', { cx: PUERTA.x, cy: PUERTA.y, r: 5, fill: 'var(--puente)' }, capaNodos);
+  function abrirFichaPuentes(id) {
+    const p = P[id]; if (!p) return;
+    const c = curulDePersona[id];
+    fichaPt.innerHTML = `
+      ${c && c.foto ? `<div class="foto" style="--c:${COLOR[c.bancada] || '#999'};background-image:url('${c.foto}')"></div>` : ''}
+      <h2>${esc(p.nombre)}</h2>
+      <div class="muted">${esc(p.cargo_actual || 'Fuera del cargo')}${p.entidad_actual ? ' · ' + esc(p.entidad_actual) : ''}</div>
+      ${historial(id)}`;
+    resaltar(id);
+  }
+  fichaPt.innerHTML = `<h2>Cómo leer la plaza</h2>
+    <p style="font-size:13.5px">A la izquierda está el Congreso y a la derecha la Casa de Nariño, con el presidente en la puerta. Las líneas naranjas son los puentes: alguien que viene del Congreso, o que tiene allí un familiar o un jefe, y hoy ocupa un cargo en el Gobierno.</p>
+    <p class="muted">Haga clic en un punto o en un nombre para ver su ficha.</p>`;
+  document.getElementById("lista-puentes").innerHTML = puentes.map(v => {
+    const a = P[v.persona_a], b = v.persona_b === '@congreso' ? null : P[v.persona_b];
+    return `<div class="puente-card">
+      <button class="persona" data-id="${esc(a.id)}">${esc(a.nombre)}</button>
+      <div class="muted">${esc(a.cargo_actual || 'Salió del cargo')}</div>
+      <div style="margin-top:6px"><b>${esc(VTIPO[v.tipo])}</b>${b ? ` · <button class="persona" data-id="${esc(b.id)}">${esc(b.nombre)}</button>` : ''}${pendiente(v)}</div>
+      <div>${esc(v.afirmacion)}</div>
+      <div class="muted"><a href="${esc(v.fuente_url)}" target="_blank" rel="noopener">${esc(v.fuente_medio)} ↗</a></div>
+    </div>`;
+  }).join('');
+
+  // =====================================================================
+  //  MOVIMIENTOS
+  // =====================================================================
+  const ev = D.eventos.filter(e => e.antecedente !== 'si');
+  const n = d => ev.filter(e => e.direccion === d).length;
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi entra"><b>${n('entra')}</b><span>entradas desde el 7 de agosto</span></div>
+    <div class="kpi sale"><b>${n('sale')}</b><span>salidas (renuncias y cambios, no sanciones)</span></div>
+    <div class="kpi proceso"><b>${n('proceso')}</b><span>procesos abiertos en el periodo</span></div>
+    <div class="kpi puente"><b>${puentes.length}</b><span>puentes Congreso ↔ Casa de Nariño</span></div>`;
+  const filtro = { dir: 'todos', inst: 'todas', q: '' };
+  const cuerpo = document.getElementById('filas');
+  function pintarTabla() {
+    const q = norm(filtro.q);
+    const lista = D.eventos.filter(e =>
+      (filtro.dir === 'todos' || e.direccion === filtro.dir) &&
+      (filtro.inst === 'todas' || e.institucion === filtro.inst) &&
+      (!q || norm(P[e.persona_id].nombre + ' ' + e.entidad + ' ' + e.cargo).includes(q)));
+    cuerpo.innerHTML = lista.map(e => `<tr>
+      <td class="fecha">${fechaTxt(e.fecha)}</td>
+      <td>${chip(e)}</td>
+      <td><button class="persona" data-id="${esc(e.persona_id)}">${esc(P[e.persona_id].nombre)}</button>
+        <div class="muted">${esc(TIPO[e.tipo])}${e.antecedente === 'si' ? ' · antecedente' : ''}${pendiente(e)}</div></td>
+      <td>${esc(e.cargo)}<div class="muted">${esc(e.entidad)}</div></td>
+      <td>${esc(e.acto)}</td>
+      <td><a href="${esc(e.fuente_url)}" target="_blank" rel="noopener">${esc(e.fuente_medio)} ↗</a></td>
+    </tr>`).join('') || '<tr><td colspan="6" class="muted">Nada coincide con el filtro.</td></tr>';
+  }
+  document.getElementById('filtros').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const grupo = b.dataset.dir ? 'dir' : 'inst';
+    filtro[grupo] = b.dataset[grupo];
+    document.querySelectorAll(`#filtros button[data-${grupo}]`).forEach(x => x.setAttribute('aria-pressed', x === b));
+    pintarTabla();
+  });
+  document.getElementById('buscar').addEventListener('input', e => { filtro.q = e.target.value; pintarTabla(); });
+
+  // ---------- Arranque ----------
+  pintarHemiciclo(); fichaInicialCongreso(); pintarCasa(); pintarTabla();
+  const h0 = location.hash.slice(1);
+  if (h0 === 'senado' || h0 === 'camara') { mostrar('congreso'); elegirCamara(h0); }
+  else if (h0 === 'postura') { mostrar('congreso'); document.querySelector('[data-modo="postura"]').click(); }
+  else mostrar(h0 || 'congreso');
+  document.getElementById('pie').innerHTML =
+    `Borrador de trabajo de @politicaparaelotro. Las curules y las fotos salen de los directorios oficiales del Senado y de la Cámara. ` +
+    `Cada movimiento y cada vínculo enlazan su fuente; los marcados <i>sin revisar</i> aún no tienen revisión humana. Un proceso abierto no es una condena.`;
+})();
+</script>
+</body>
+</html>
